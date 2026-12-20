@@ -269,7 +269,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'プロフィール - M・S CFD App'
+  title: 'プロフィール'
 })
 
 const { showSuccess, showError } = useNotification()

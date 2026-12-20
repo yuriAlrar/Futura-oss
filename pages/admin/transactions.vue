@@ -156,7 +156,7 @@ definePageMeta({
 })
 
 useHead({
-  title: '入出金管理 - M・S CFD App'
+  title: '入出金管理'
 })
 
 const logger = useLogger({ prefix: '[AdminTransactions]' })

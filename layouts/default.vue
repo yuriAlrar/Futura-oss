@@ -22,7 +22,7 @@
       
       <v-toolbar-title class="flex items-center space-x-2">
         <CommonAppLogo size="md" :centered="false" />
-        <span class="text-base font-semibold text-gray-900">M・S CFD App</span>
+        <span class="text-base font-semibold text-gray-900">{{ appName }}</span>
       </v-toolbar-title>
     </v-app-bar>
     
@@ -36,6 +36,7 @@
 
 <script setup>
 const { isAuthenticated } = useAuth()
+const { appName } = useBranding()
 
 // Mobile detection without Vuetify dependency
 const isMobile = ref(false)

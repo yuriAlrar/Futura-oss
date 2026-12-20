@@ -14,7 +14,7 @@
       <div class="flex items-center space-x-3">
         <CommonAppLogo size="lg" :centered="false" />
         <div v-show="!rail || isMobile" class="min-w-0">
-          <h2 class="text-sm font-semibold text-gray-900 truncate">M・S CFD App</h2>
+          <h2 class="text-sm font-semibold text-gray-900 truncate">{{ appName }}</h2>
           <p class="text-xs text-gray-500 truncate">{{ user?.name }}</p>
         </div>
       </div>
@@ -146,6 +146,7 @@ const emit = defineEmits(['update:drawer'])
 
 const logger = useLogger({ prefix: '[AppNavigation]' })
 const { user, logout, isAdmin } = useAuth()
+const { appName } = useBranding()
 const { showSuccess, showError } = useNotification()
 
 const rail = ref(false)

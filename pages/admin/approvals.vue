@@ -116,7 +116,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'プロフィール承認 - M・S CFD App'
+  title: 'プロフィール承認'
 })
 
 const logger = useLogger({ prefix: '[AdminApprovals]' })
