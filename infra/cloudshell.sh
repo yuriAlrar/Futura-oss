@@ -6,6 +6,7 @@
 #   ./cloudshell.sh plan   <env>   plan のみ（applyしない）
 #   ./cloudshell.sh output <env>   既存環境の output を表示
 #   ./cloudshell.sh seed   <env>   初期マスタデータ（権限・相場）をDynamoDBに投入
+#   ./cloudshell.sh migrate-images <env>   免許証画像のURLを認可付き配信APIの形式に移行（1回のみ）
 #
 #   <env> は dev / stg / prod のいずれか。
 #   ブランチ対応: prod→main / stg→stg
@@ -53,6 +54,7 @@ AWS CloudShell からインフラをデプロイするためのスクリプト�
   ./cloudshell.sh plan   <env>   plan のみ（applyしない）
   ./cloudshell.sh output <env>   既存環境の output を表示
   ./cloudshell.sh seed   <env>   初期マスタデータ（権限・相場）をDynamoDBに投入
+  ./cloudshell.sh migrate-images <env>   免許証画像のURLを認可付き配信APIの形式に移行（1回のみ）
 
   <env> は dev / stg / prod のいずれか。
 
@@ -417,6 +419,62 @@ do_seed() {
     log_success "初期データの投入が完了しました"
 }
 
+# 免許証画像（profile_image_url）を、CloudFrontの公開URLから認可付き配信APIの相対URLに移行する。
+#   旧: https://resource.example.com/profile-images/{userId}/{file}（プロトコル無しの値もある）
+#   新: /api/images/profile-images/{userId}/{file}
+# S3上のファイルは移動しないため、パスの profile-images/ 以降をそのまま使う。
+# 移行済みのレコードは対象外になるので、何度実行しても結果は変わらない。
+do_migrate_images() {
+    local env="$1"
+    local table="${PROJECT_NAME}-${env}-users"
+
+    if ! aws dynamodb describe-table --table-name "$table" > /dev/null 2>&1; then
+        log_error "テーブル $table が存在しません"
+        exit 1
+    fi
+
+    log_info "移行対象を検索します: $table"
+    local targets
+    targets=$(aws dynamodb scan --table-name "$table" \
+        --projection-expression "user_id, profile_image_url" \
+        --filter-expression "contains(profile_image_url, :p) AND NOT begins_with(profile_image_url, :new)" \
+        --expression-attribute-values '{":p":{"S":"profile-images/"},":new":{"S":"/api/images/"}}' \
+        --output json \
+        | jq -r '.Items[] | [.user_id.S, .profile_image_url.S] | @tsv')
+
+    if [ -z "$targets" ]; then
+        log_success "移行対象はありません"
+        return
+    fi
+
+    echo "$targets" | while IFS=$'\t' read -r user_id old_url; do
+        local new_url="/api/images/profile-images/${old_url#*profile-images/}"
+        echo "  ${user_id}: ${old_url}  →  ${new_url}" >&2
+    done
+    log_warning "上記 $(echo "$targets" | wc -l | tr -d ' ') 件を書き換えます。よろしいですか? [y/N]"
+    read -r ok
+    if [[ ! "$ok" =~ ^[Yy]$ ]]; then
+        log_info "中止しました"
+        exit 0
+    fi
+
+    echo "$targets" | while IFS=$'\t' read -r user_id old_url; do
+        local new_url="/api/images/profile-images/${old_url#*profile-images/}"
+        # 確認後にユーザーが画像を再アップロードしていた場合に上書きしないよう、旧値のままであることを条件にする
+        if aws dynamodb update-item --table-name "$table" \
+            --key "{\"user_id\":{\"S\":\"${user_id}\"}}" \
+            --update-expression "SET profile_image_url = :new" \
+            --condition-expression "profile_image_url = :old" \
+            --expression-attribute-values "$(jq -nc --arg new "$new_url" --arg old "$old_url" \
+                '{":new":{"S":$new},":old":{"S":$old}}')" > /dev/null; then
+            log_success "${user_id}"
+        else
+            log_warning "${user_id} は更新できませんでした（値が変わっている可能性があります）"
+        fi
+    done
+    log_success "移行が完了しました"
+}
+
 # ---------------------------------------------------------------- エントリポイント
 
 main() {
@@ -429,6 +487,9 @@ main() {
     case "$cmd" in
         seed)
             do_seed "$env"
+            ;;
+        migrate-images)
+            do_migrate_images "$env"
             ;;
         deploy|plan|output)
             # ブランチの取り違えはローカルで即判定できるので、
