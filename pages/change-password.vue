@@ -94,7 +94,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'パスワード変更 - M・S CFD App'
+  title: 'パスワード変更'
 })
 
 const { showSuccess, showError } = useNotification()

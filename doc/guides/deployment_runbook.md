@@ -275,6 +275,45 @@ DynamoDBテーブル自体はTerraformで作成されるが、以下のレコー
 
 > 将来的にはこのCloudFrontもTerraform管理に入れるべき箇所。
 
+#### サービス名・ロゴ・アイコン（ブランディング）
+
+サービス名とロゴ・アイコンは、環境ごとにコードを変えずに差し替えられる。
+
+**サービス名**はAmplifyの環境変数で指定する（fを参照）。未指定なら `M・S CFD App` になる。
+ページタイトル（`画面名 - サービス名`）・画面上部の見出し・Web App Manifestに反映される。
+ビルド時に確定する値なので、**変更後は再デプロイが必要**。
+
+| 変数名 | 用途 | 未指定時 |
+|---|---|---|
+| `NUXT_PUBLIC_APP_NAME` | サービス名 | `M・S CFD App` |
+| `NUXT_PUBLIC_APP_SHORT_NAME` | ホーム画面に追加したときの短い名前 | `NUXT_PUBLIC_APP_NAME` と同じ（どちらも未指定なら `M・S CFD`） |
+
+**ロゴ・アイコン**は、`NUXT_IMAGE_BASE_URL` から配信される場所（＝アップロード用S3バケット）の
+`branding/` に下表のファイル名で置くと使われる。置いていないものは、リポジトリの `public/` に
+同梱している既定のアイコンが使われる（ロゴは既定なし＝非表示）。
+
+| ファイル | 用途 | 推奨サイズ |
+|---|---|---|
+| `branding/logo.png` | ログイン画面・ヘッダーのロゴ | 高さ96px以上（横長可） |
+| `branding/favicon.ico` | ブラウザのタブのアイコン | 32×32 / 16×16 |
+| `branding/icon-32.png` | タブのアイコン（PNG対応ブラウザ用） | 32×32 |
+| `branding/icon-192.png` | Androidのホーム画面・Manifest | 192×192 |
+| `branding/icon-512.png` | 起動画面・Manifest | 512×512 |
+| `branding/apple-touch-icon.png` | iOSのホーム画面 | 180×180 |
+
+```bash
+BUCKET=$(grep '^NUXT_S3_UPLOADS_BUCKET=' .env.prod | cut -d= -f2)
+aws s3 cp ./logo.png s3://$BUCKET/branding/logo.png --content-type image/png
+aws s3 cp ./favicon.ico s3://$BUCKET/branding/favicon.ico --content-type image/x-icon
+```
+
+- 配置の有無はサーバーが確認し、結果を**最大5分キャッシュする**。置いてすぐには反映されない
+- 同じ名前で差し替えた場合はCloudFrontとブラウザのキャッシュが残るため、
+  CloudFrontで `/branding/*` を invalidation する
+- 再デプロイは不要
+- 旧仕様の `logo/ms-cfd-logo.png` も、`branding/logo.png` が無い場合に限り引き続き読み込む。
+  `branding/logo.png` へ移したら旧ファイルは削除してよい
+
 ### f. Amplifyアプリの作成
 
 環境ごとに1つのAmplifyアプリを作成する（`futura-stg` / `futura-prod`）。
@@ -303,6 +342,8 @@ DynamoDBテーブル自体はTerraformで作成されるが、以下のレコー
    | `NUXT_PUBLIC_COGNITO_USER_POOL_ID` | cで控えたCognito User Pool ID |
    | `NUXT_PUBLIC_COGNITO_CLIENT_ID` | cで控えたCognito Client ID |
    | `NUXT_IMAGE_BASE_URL` | 画像配信用CloudFrontのURL（eを参照）。`.env.*` のプレースホルダを上書きする |
+   | `NUXT_PUBLIC_APP_NAME` | サービス名（任意。eの「ブランディング」を参照） |
+   | `NUXT_PUBLIC_APP_SHORT_NAME` | ホーム画面用の短いサービス名（任意） |
 
 5. 「詳細設定」→「Server-Side Rendering (SSR) deployment」で **Enable SSR app logs** を有効化（Nuxtのアダプター経由デプロイのため明示的な有効化が必須。これはCompute roleとは別の、ログ配信用のAmplifyサービスロール）。**これを忘れるとサーバー側のエラーが一切見えず、初回デプロイの障害切り分けができなくなる。**
 6. 保存してデプロイを実行

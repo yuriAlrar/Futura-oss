@@ -250,7 +250,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'ダッシュボード - M・S CFD App'
+  title: 'ダッシュボード'
 })
 
 const { showError } = useNotification()

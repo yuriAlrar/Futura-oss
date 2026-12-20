@@ -154,7 +154,7 @@ definePageMeta({
 })
 
 useHead({
-  title: '相場価格設定 - M・S CFD App'
+  title: '相場価格設定'
 })
 
 const logger = useLogger({ prefix: '[AdminRates]' })

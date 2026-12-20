@@ -1,3 +1,12 @@
+// サービス名。nuxt.config はビルド時に評価されるため、Amplifyの環境変数で指定した値がここで確定する
+// （値を変えた場合は再デプロイが必要）
+const DEFAULT_APP_NAME = 'M・S CFD App'
+const DEFAULT_APP_SHORT_NAME = 'M・S CFD'
+const appName = process.env.NUXT_PUBLIC_APP_NAME || DEFAULT_APP_NAME
+// 短縮名が未指定ならサービス名に揃える（サービス名だけ変えたときに旧短縮名が残らないように）
+const appShortName = process.env.NUXT_PUBLIC_APP_SHORT_NAME
+  || (process.env.NUXT_PUBLIC_APP_NAME ? appName : DEFAULT_APP_SHORT_NAME)
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-08-02',
   devtools: { enabled: true },
@@ -113,7 +122,9 @@ export default defineNuxtConfig({
     // Public keys (exposed to the client-side)
     public: {
       apiBaseUrl: process.env.API_BASE_URL || '/api',
-      imageBaseUrl: process.env.NUXT_IMAGE_BASE_URL || '' // クライアント側でも画像URLにアクセス可能にする
+      imageBaseUrl: process.env.NUXT_IMAGE_BASE_URL || '', // クライアント側でも画像URLにアクセス可能にする
+      appName,
+      appShortName
     }
   },
 
@@ -123,20 +134,24 @@ export default defineNuxtConfig({
   // App configuration
   app: {
     head: {
-      title: 'M・S CFD App',
+      title: appName,
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'M・S CFD Application' },
-        { name: 'apple-mobile-web-app-title', content: 'M・S CFD' },
+        { name: 'description', content: appName },
+        { name: 'apple-mobile-web-app-title', content: appShortName },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'theme-color', content: '#163a5c' }
       ],
+      // アイコンは plugins/branding.client.ts が配置済みの画像に差し替える。
+      // 差し替え時に重複させず上書きするため key を付けている
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
-        { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' },
-        { rel: 'icon', type: 'image/png', sizes: '512x512', href: '/icon-512.png' },
-        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { key: 'icon-favicon', rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { key: 'icon-32', rel: 'icon', type: 'image/png', sizes: '32x32', href: '/icon-32.png' },
+        { key: 'icon-192', rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' },
+        { key: 'icon-512', rel: 'icon', type: 'image/png', sizes: '512x512', href: '/icon-512.png' },
+        { key: 'apple-touch-icon', rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        // server/routes/manifest.json.ts で生成する
         { rel: 'manifest', href: '/manifest.json' },
         { rel: 'stylesheet', href: 'https://cdn.jsdelivr.net/npm/@mdi/font@latest/css/materialdesignicons.min.css' }
       ]

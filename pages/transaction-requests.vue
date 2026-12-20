@@ -217,7 +217,7 @@ const logger = useLogger({ prefix: '[USER-TRANSACTION-REQUESTS]' })
 const apiClient = useApiClient()
 
 useHead({
-  title: '入出金リクエスト - M・S CFD App'
+  title: '入出金リクエスト'
 })
 
 // State

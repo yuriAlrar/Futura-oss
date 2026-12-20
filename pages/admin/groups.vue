@@ -214,7 +214,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'グループ管理 - M・S CFD App'
+  title: 'グループ管理'
 })
 
 const logger = useLogger({ prefix: '[AdminGroups]' })

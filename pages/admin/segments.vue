@@ -89,7 +89,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'セグメント管理 - M・S CFD App'
+  title: 'セグメント管理'
 })
 
 const logger = useLogger({ prefix: '[AdminSegments]' })

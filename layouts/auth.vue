@@ -5,7 +5,7 @@
         <div class="w-full max-w-md">
           <div class="text-center mb-8">
             <CommonAppLogo />
-            <h1 class="text-3xl font-bold text-gray-900 mb-2">M・S CFD App</h1>
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">{{ appName }}</h1>
             <p class="text-gray-600">Portfolio Management System</p>
           </div>
           
@@ -19,3 +19,7 @@
     </v-main>
   </v-app>
 </template>
+
+<script setup lang="ts">
+const { appName } = useBranding()
+</script>

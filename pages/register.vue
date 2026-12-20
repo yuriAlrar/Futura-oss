@@ -50,7 +50,7 @@ definePageMeta({
 })
 
 useHead({
-  title: '新規登録 - M・S CFD App'
+  title: '新規登録'
 })
 
 const route = useRoute()

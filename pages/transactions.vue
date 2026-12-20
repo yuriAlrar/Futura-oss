@@ -151,7 +151,7 @@ definePageMeta({
 })
 
 useHead({
-  title: '取引結果 - M・S CFD App'
+  title: '取引結果'
 })
 
 const { user } = useAuth()

@@ -136,7 +136,7 @@ definePageMeta({
 })
 
 useHead({
-  title: '入出金リクエスト承認 - M・S CFD App Admin'
+  title: '入出金リクエスト承認'
 })
 
 interface EnhancedTransactionRequest {

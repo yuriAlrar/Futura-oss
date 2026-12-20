@@ -63,7 +63,7 @@ definePageMeta({
 })
 
 useHead({
-  title: '招待コード管理 - M・S CFD App'
+  title: '招待コード管理'
 })
 
 const logger = useLogger({ prefix: '[AdminInvites]' })

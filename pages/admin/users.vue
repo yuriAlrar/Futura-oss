@@ -112,7 +112,7 @@ definePageMeta({
 })
 
 useHead({
-  title: 'ユーザー管理 - M・S CFD App'
+  title: 'ユーザー管理'
 })
 
 const { showSuccess, showError } = useNotification()
