@@ -269,9 +269,32 @@ DynamoDBテーブル自体はTerraformで作成されるが、以下のレコー
 - **Terraformはこれを作らない。** 環境ごとに、アップロード用バケットを origin とする
   ディストリビューションを手動で作成し、独自ドメインを割り当てる
 
-設定しないまま運用すると、[upload/image.post.ts](../../server/api/upload/image.post.ts) が
-`Image base URL is not configured` で500を返す。プレースホルダのまま設定した場合は
-アップロード自体は成功するが、**保存されるURLが解決できずプロフィール画像とロゴが表示されない**。
+このCloudFrontで配信するのは**ロゴ・アイコン（`branding/`）だけ**。値は必ず `https://` から書く
+（プロトコルが無いとURLとして解釈できず、ロゴ・アイコンが既定のものに戻る）。
+
+> ⚠️ **免許証画像（`profile-images/`）はCloudFrontで配信しない。** 本人確認書類のため、
+> アプリの `/api/images/profile-images/{userId}/{file}` がログインと権限（本人、または `user:read` /
+> `profile:approve` を持つ管理者）を確認してからS3から読み出して返す
+> （[server/utils/profile-images.ts](../../server/utils/profile-images.ts)）。
+> CloudFront側から読めてしまうとURLを知る誰もが閲覧できるため、**バケットポリシーで
+> CloudFrontが読めるパスを `branding/*` に限定する**:
+>
+> ```json
+> {
+>   "Sid": "AllowCloudFrontBrandingOnly",
+>   "Effect": "Allow",
+>   "Principal": { "Service": "cloudfront.amazonaws.com" },
+>   "Action": "s3:GetObject",
+>   "Resource": [
+>     "arn:aws:s3:::<アップロード用バケット>/branding/*",
+>     "arn:aws:s3:::<アップロード用バケット>/logo/*"
+>   ],
+>   "Condition": { "StringEquals": { "AWS:SourceArn": "arn:aws:cloudfront::<アカウントID>:distribution/<ディストリビューションID>" } }
+> }
+> ```
+>
+> `logo/*` は旧仕様のロゴ（`logo/ms-cfd-logo.png`）用。`branding/logo.png` に移したら外してよい。
+> 設定後、`https://<配信ドメイン>/profile-images/...` が `403` になることを確認する。
 
 > 将来的にはこのCloudFrontもTerraform管理に入れるべき箇所。
 
@@ -417,6 +440,25 @@ aws s3 cp ./favicon.ico s3://$BUCKET/branding/favicon.ico --content-type image/x
 
 - **アプリ**: Amplifyコンソールの「ホスティング」→ 過去のデプロイを選択して「このバージョンを再デプロイ」
 - **インフラ**: `.tf`を戻してCodeCommitへpush → 2-2の手順でapply。stateはS3のバージョニングから復元可能
+
+### 2-4. 免許証画像の非公開化（既存環境で1回だけ）
+
+免許証画像をCloudFront公開から認可付きのAPI配信へ切り替えた変更を、既存環境へ反映する手順。
+新規環境では不要（最初から新形式で保存される）。
+
+1. アプリをデプロイする（新しくアップロードした画像はこの時点で新形式になる）
+2. 保存済みのURLを新形式に書き換える。対象を一覧表示し、確認後に更新する。何度実行しても結果は同じ:
+
+   ```bash
+   cd ~/futura/infra
+   ./cloudshell.sh migrate-images <env>
+   ```
+
+3. CloudFrontのバケットポリシーを `branding/*` に限定する（1-eの手順）
+4. 一般ユーザーで自分の画像が表示され、別ユーザーの画像URLは `403` になること、
+   管理画面（承認・ユーザー詳細）で画像が表示されることを確認する
+
+> 1と2の間は、旧URLの画像はCloudFront経由で表示される。3を先に行うと旧URLの画像が表示されなくなるため、順番を守る。
 
 ---
 

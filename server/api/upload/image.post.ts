@@ -1,5 +1,11 @@
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { PutObjectCommand } from '@aws-sdk/client-s3'
 import { getDynamoDBService } from '~/server/utils/dynamodb'
+import { createS3Client } from '~/server/utils/client-factory'
+import {
+  buildProfileImageKey,
+  isAllowedProfileImageContentType,
+  toProfileImageUrl
+} from '~/server/utils/profile-images'
 import { useLogger } from '~/composables/useLogger'
 
 interface UploadImageRequest {
@@ -24,8 +30,7 @@ export default defineEventHandler(async (event) => {
     }
 
     // Validate file type
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png']
-    if (!allowedTypes.includes(body.contentType)) {
+    if (!isAllowedProfileImageContentType(body.contentType)) {
       throw createError({
         statusCode: 400,
         statusMessage: 'Invalid file type. Only JPEG and PNG are allowed'
@@ -45,13 +50,9 @@ export default defineEventHandler(async (event) => {
     }
 
     const config = useRuntimeConfig()
-    const s3Client = new S3Client({
-      region: config.awsRegion
-    })
+    const s3Client = createS3Client()
 
-    // Generate unique file name
-    const fileExtension = body.filename.split('.').pop() || 'jpg'
-    const fileName = `profile-images/${currentUser.user_id}/${Date.now()}.${fileExtension}`
+    const fileName = buildProfileImageKey(currentUser.user_id, body.contentType)
 
     // Upload to S3
     const uploadCommand = new PutObjectCommand({
@@ -63,16 +64,8 @@ export default defineEventHandler(async (event) => {
 
     await s3Client.send(uploadCommand)
 
-    // Generate image URL
-    // imageBaseUrl is required (e.g., CloudFront URL) since S3 bucket is private
-    if (!config.imageBaseUrl) {
-      throw createError({
-        statusCode: 500,
-        statusMessage: 'Image base URL is not configured. Please set NUXT_IMAGE_BASE_URL environment variable'
-      })
-    }
-
-    const imageUrl = `${config.imageBaseUrl.replace(/\/$/, '')}/${fileName}`
+    // 個人情報のため公開URLは発行しない。認可付きの配信APIを指す相対URLを保存する
+    const imageUrl = toProfileImageUrl(fileName)
     
     const dynamodb = getDynamoDBService()
     const tableName = dynamodb.getTableName('users')

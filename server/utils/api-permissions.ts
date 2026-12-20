@@ -115,6 +115,11 @@ export const API_PERMISSIONS: APIPermissions = {
   '/api/account/parent': {
     'GET': { authOnly: true }
   },
+
+  // 本人確認書類画像。本人か管理者かの判定はハンドラ側で行う（画像の所有者がパスで決まるため）
+  '/api/images/**': {
+    'GET': { authOnly: true }
+  },
   
   '/api/admin/system/sync-cognito': {
     'POST': { permissions: ['admin:access'] }
